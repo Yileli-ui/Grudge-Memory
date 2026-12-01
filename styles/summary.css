@@ -1,0 +1,106 @@
+/* 「剧情总结」页(scripts/summary.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的;选择器挂在 .gm-theme 下(弹窗在 #gm-layer 里,不在面板里)。 */
+
+/* ---------- 「更多设置」里的每一节:是一张平的小卡片(有自己的「有改动未保存」和保存按钮) ---------- */
+.gm-theme .gm-card.gm-sum-sub {
+  background: none;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  margin: 0 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px dashed var(--g-line);
+}
+.gm-theme .gm-card.gm-sum-sub:last-child { border-bottom: none; }
+.gm-theme .gm-card.gm-sum-sub > .gm-card-foot { background: none; border-top: none; border-radius: 0; padding: 8px 0 6px; }
+.gm-theme .gm-card.gm-sum-sub > .gm-btns { margin: 6px 0 4px; }
+
+/* ---------- 卡A:修改进度 ---------- */
+.gm-theme .gm-sum-meta-btns { justify-content: flex-end; padding: 4px 0 6px; }
+
+/* ---------- 卡B:范围那一行(窄屏时折行) ---------- */
+.gm-theme .gm-sum-range-row .gm-row-ctrl { flex-wrap: wrap; gap: 6px; }
+
+/* ---------- 总结提示词列表 ---------- */
+.gm-theme .gm-list-row.gm-sum-pr { flex-wrap: wrap; }
+.gm-theme .gm-list-row.gm-sum-pr .gm-grow { white-space: normal; overflow: visible; }
+.gm-theme .gm-list-row.gm-sum-pr.is-normal,
+.gm-theme .gm-list-row.gm-sum-pr.is-editing { flex-direction: column; align-items: stretch; gap: 6px; }
+.gm-theme .gm-sum-pr-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gm-theme .gm-list-row.gm-sum-pr .gm-sum-pr-title { cursor: text; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-theme .gm-sum-pr-preview {
+  font-size: 12.5px;
+  color: var(--g-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding-left: 26px;
+  max-height: 4.8em;
+  overflow: hidden;
+}
+.gm-theme .gm-sum-pr.is-editing .gm-sum-pr-line .gm-input { flex: 1 1 auto; min-width: 0; }
+.gm-theme .gm-sum-pr.is-editing .gm-select { min-width: 84px; width: 84px; }
+.gm-theme .gm-sum-handle-off { color: var(--g-dim); opacity: 0.35; }
+.gm-theme .gm-sum-lock { color: var(--g-dim); font-size: 12px; }
+.gm-theme .gm-sum-prompt-list .ui-sortable-helper { box-shadow: var(--g-shadow); }
+.gm-theme .gm-sum-prompt-list .ui-sortable-placeholder {
+  visibility: visible !important;
+  background: rgba(212, 169, 90, 0.08);
+  border: 1px dashed var(--g-border);
+  min-height: 40px;
+}
+
+/* ---------- 总结管理(弹窗) ---------- */
+.gm-theme .gm-sum-hist-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.gm-theme .gm-sum-hist-list { display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.gm-theme .gm-sum-hist { border: 1px solid var(--g-line); border-radius: 8px; background: rgba(0, 0, 0, 0.14); overflow: hidden; }
+.gm-theme .gm-sum-hist-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; user-select: none; }
+.gm-theme .gm-sum-hist-head:hover { background: rgba(255, 236, 200, 0.03); }
+.gm-theme .gm-sum-hist-id { font-weight: 700; color: var(--g-gold); white-space: nowrap; }
+.gm-theme .gm-sum-hist-actions,
+.gm-theme .gm-sum-hist-actions > span { display: inline-flex; align-items: center; gap: 4px; }
+.gm-theme .gm-sum-hist-arrow { color: var(--g-dim); font-size: 11px; width: 14px; text-align: center; transition: transform 0.15s; }
+.gm-theme .gm-sum-hist.is-open .gm-sum-hist-arrow { transform: rotate(90deg); }
+.gm-theme .gm-sum-hist-body {
+  padding: 8px 12px;
+  border-top: 1px solid var(--g-line);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: text;
+  user-select: text;
+}
+.gm-theme .gm-sum-hist-body.editing { white-space: normal; }
+.gm-theme .gm-sum-hist-tags {
+  padding: 5px 12px 7px;
+  border-top: 1px dashed var(--g-line);
+  font-size: 12px;
+  color: var(--g-muted);
+}
+.gm-theme .gm-sum-hist-tags .tags-view-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+/* 删除确认框里的「退进度」勾选 */
+.gm-theme .gm-sum-del-opt { margin-top: 10px; align-items: flex-start; line-height: 1.5; }
+.gm-theme .gm-sum-del-opt input[type="checkbox"] { margin-top: 3px; }
+.gm-theme .gm-sum-del-note { display: block; margin: 4px 0 0 23px; }
+
+/* ---------- 预览(弹窗) ---------- */
+.gm-theme .gm-sum-pv-tip { display: block; margin: 4px 0 8px; }
+.gm-theme .gm-sum-pv-list { display: flex; flex-direction: column; gap: 6px; }
+.gm-theme .gm-sum-pv-block { border: 1px solid var(--g-line); border-radius: 8px; overflow: hidden; background: rgba(0, 0, 0, 0.14); }
+.gm-theme .gm-sum-pv-block.is-auto { border-style: dashed; }
+.gm-theme .gm-sum-pv-title { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; user-select: none; font-weight: 600; }
+.gm-theme .gm-sum-pv-title:hover { background: rgba(255, 236, 200, 0.03); }
+.gm-theme .gm-sum-pv-arrow { color: var(--g-dim); font-size: 11px; transition: transform 0.15s; }
+.gm-theme .gm-sum-pv-block.is-open .gm-sum-pv-arrow { transform: rotate(180deg); }
+.gm-theme .gm-sum-pv-body { padding: 8px 10px; border-top: 1px solid var(--g-line); }
+.gm-theme .gm-sum-pv-body .gm-pre { margin: 0; max-height: 360px; }
+.gm-theme .gm-sum-pv-floor { border-left: 2px solid var(--g-line); padding: 2px 0 6px 8px; margin-bottom: 6px; }
+.gm-theme .gm-sum-pv-floor-meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--g-gold); }
+.gm-theme .gm-sum-pv-floor-text { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; line-height: 1.5; color: var(--g-text); }
+
+@media (max-width: 760px) {
+  .gm-theme .gm-sum-hist-head { flex-wrap: wrap; }
+  .gm-theme .gm-sum-pr-preview { padding-left: 0; }
+  .gm-theme .gm-sum-del-note { margin-left: 0; }
+}

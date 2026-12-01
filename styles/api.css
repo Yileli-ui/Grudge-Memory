@@ -1,0 +1,22 @@
+/* 「模型接口」页(scripts/api.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的;选择器挂在 .gm-theme 下(弹窗在 #gm-layer 里,不在面板里)。 */
+
+/* 四张模型卡:平时收成一行摘要,点标题栏或「修改」展开 */
+.gm-theme .gm-api-card > .gm-card-head { cursor: pointer; align-items: center; flex-wrap: wrap; }
+.gm-theme .gm-api-card.is-collapsed > .gm-card-body { display: none; }
+.gm-theme .gm-api-card > .gm-card-head .gm-dirty { margin-right: 4px; }
+.gm-theme .gm-api-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; word-break: break-all; }
+.gm-theme .gm-api-sep { color: var(--g-dim); }
+.gm-theme .gm-api-miss { color: var(--g-warn); }
+.gm-theme .gm-api-card .gm-row-ctrl .gm-select { min-width: 200px; }
+.gm-theme .gm-api-card .gm-input.wide { width: 380px; }
+
+/* 页底保存条:贴在页面底部,四张卡展开后往下翻也看得见 */
+.gm-theme .gm-api-savebar { position: sticky; bottom: 12px; z-index: 2; box-shadow: var(--g-shadow); margin-top: 6px; }
+.gm-theme .gm-api-savebar > .gm-card-foot { border-top: none; border-radius: var(--g-radius); }
+
+@media (max-width: 760px) {
+  .gm-theme .gm-api-card > .gm-card-head .gm-grow { flex: 1 1 100%; }
+  .gm-theme .gm-api-card .gm-row-ctrl .gm-select { min-width: 0; width: 100%; }
+  .gm-theme .gm-api-card .gm-input.wide { width: 100%; }
+}

@@ -1,0 +1,87 @@
+/* 「知识库」页(scripts/knowledge.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的;选择器挂在 .gm-theme 下(弹窗在 #gm-layer 里,不在面板里)。 */
+
+/* ---------- 卡A:本卡启用哪些库 ---------- */
+.gm-theme .gm-kb-sub { margin-top: 4px; padding-top: 2px; border-top: 1px solid var(--g-line); }
+.gm-theme #gm-kb-list-note:empty { display: none; }
+.gm-theme .gm-kb-list { max-height: 380px; overflow-y: auto; }
+.gm-theme .gm-kb-list.is-loading { opacity: 0.6; }
+.gm-theme .gm-kb-row { flex-wrap: wrap; row-gap: 6px; }
+.gm-theme .gm-kb-row.is-busy { opacity: 0.55; pointer-events: none; }
+.gm-theme .gm-kb-icon { color: var(--g-gold); flex: 0 0 auto; width: 16px; text-align: center; }
+.gm-theme .gm-kb-row.is-dict-dirty .gm-kb-icon { color: var(--g-warn); }
+.gm-theme .gm-kb-name { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gm-theme .gm-kb-name-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.gm-theme .gm-kb-name-text { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gm-theme .gm-kb-meta { font-size: 12px; color: var(--g-muted); }
+.gm-theme .gm-kb-toggles { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+.gm-theme .gm-kb-toggles .gm-checkline.is-missing { color: var(--g-warn); }
+.gm-theme .gm-kb-toggles input:disabled { cursor: not-allowed; }
+.gm-theme .gm-kb-toggles .gm-checkline:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.gm-theme .gm-kb-acts { display: flex; gap: 2px; flex: 0 0 auto; }
+
+/* ---------- 卡C:已选文件 ---------- */
+.gm-theme .gm-kb-files { margin: 0 0 6px; }
+.gm-theme .gm-kb-file-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 更多设置里的保存行 ---------- */
+.gm-theme .gm-kb-more-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 0 14px; margin-top: 4px; border-top: 1px solid var(--g-line); }
+
+/* ---------- 弹窗:知识库内容 ---------- */
+.gm-theme .gm-kb-view-head {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.gm-theme .gm-kb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+.gm-theme .gm-kb-view-head .gm-select { min-width: 220px; }
+.gm-theme .gm-kb-view-stats { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 13px; margin-bottom: 4px; }
+.gm-theme .gm-kb-view-note { display: block; margin-bottom: 8px; }
+.gm-theme .gm-kb-slices { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+.gm-theme .gm-kb-slice { border: 1px solid var(--g-line); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: rgba(0, 0, 0, 0.14); }
+.gm-theme .gm-kb-slice-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; min-width: 0; }
+.gm-theme .gm-kb-slice-head:hover { background: rgba(255, 236, 200, 0.04); }
+.gm-theme .gm-kb-slice-no { color: var(--g-gold); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.gm-theme .gm-kb-slice-doc { color: var(--g-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.gm-theme .gm-kb-slice-brief { flex: 1 1 auto; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-theme .gm-kb-slice-caret { color: var(--g-dim); font-size: 11px; transition: transform 0.15s; }
+.gm-theme .gm-kb-slice.is-open .gm-kb-slice-caret { transform: rotate(90deg); }
+.gm-theme .gm-kb-slice-body { padding: 10px 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; border-top: 1px solid var(--g-line); background: rgba(0, 0, 0, 0.25); }
+.gm-theme .gm-kb-slice-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 10px; border-top: 1px dashed var(--g-line); font-size: 12px; color: var(--g-muted); }
+
+/* ---------- 弹窗:最近一次知识库检索 ---------- */
+.gm-theme .gm-kb-query { margin: 6px 0 8px; }
+.gm-theme .gm-kb-query-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--g-muted); margin-bottom: 4px; }
+.gm-theme .gm-kb-query .gm-pre { max-height: 160px; }
+.gm-theme .gm-kb-hit { border: 1px solid var(--g-line); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+.gm-theme .gm-kb-hit-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; font-size: 12px; background: rgba(0, 0, 0, 0.2); }
+.gm-theme .gm-kb-hit-rank { color: var(--g-gold); font-weight: 700; }
+.gm-theme .gm-kb-hit-src { color: var(--g-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.gm-theme .gm-kb-hit-terms { padding: 4px 10px; font-size: 12px; color: var(--g-info); border-top: 1px dashed var(--g-line); }
+.gm-theme .gm-kb-hit-text { padding: 8px 10px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow-y: auto; }
+
+/* ---------- 弹窗:新建词典 ---------- */
+.gm-theme .gm-kb-dict-head,
+.gm-theme .gm-kb-dict-row { display: grid; grid-template-columns: 1fr 1fr 34px; gap: 8px; align-items: center; }
+.gm-theme .gm-kb-dict-head { font-size: 12px; color: var(--g-muted); padding: 4px 0; border-bottom: 1px solid var(--g-line); }
+.gm-theme .gm-kb-dict-rows { max-height: 300px; overflow-y: auto; }
+.gm-theme .gm-kb-dict-row { padding: 5px 0; border-bottom: 1px dashed var(--g-line); }
+.gm-theme .gm-kb-dict-row .gm-input { width: 100%; min-width: 0; }
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 760px) {
+  .gm-theme .gm-kb-name { flex-basis: calc(100% - 30px); }
+  .gm-theme .gm-kb-toggles { margin-left: 26px; }
+  .gm-theme .gm-kb-acts { margin-left: auto; }
+  .gm-theme .gm-kb-view-head .gm-select { min-width: 0; width: 100%; }
+  .gm-theme .gm-kb-view-head .gm-kb-field { flex: 1 1 100%; }
+  .gm-theme .gm-kb-slice-doc { max-width: 90px; }
+  .gm-theme .gm-kb-dict-head,
+  .gm-theme .gm-kb-dict-row { grid-template-columns: 1fr 1fr 30px; }
+}

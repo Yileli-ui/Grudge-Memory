@@ -1,0 +1,62 @@
+/* 「记忆图谱」页(scripts/graph.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的;选择器挂在 .gm-theme 下(弹窗在 #gm-layer 里,不在面板里)。 */
+
+/* 工具条、筛选与搜索 */
+.gm-theme .gm-graph-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gm-theme .gm-graph-filter { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 12px 0 10px; }
+.gm-theme .gm-graph-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 类型标签:颜色跟画布上的节点颜色一样(--chip 由页面按类型给) */
+.gm-theme .gm-chip.gm-graph-chip { border-color: var(--chip); color: var(--chip); opacity: 0.4; }
+.gm-theme .gm-chip.gm-graph-chip.is-on { opacity: 1; color: var(--chip); border-color: var(--chip); background: color-mix(in srgb, var(--chip) 16%, transparent); }
+.gm-theme .gm-chip.gm-graph-chip:focus-visible { outline: none; box-shadow: var(--g-focus); }
+.gm-theme .gm-input.gm-graph-search { margin-left: auto; width: 230px; max-width: 100%; }
+
+/* 画布 */
+.gm-theme .gm-graph-wrap {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  border-radius: 8px;
+  border: 1px solid var(--g-line);
+  background: radial-gradient(circle at 45% 45%, rgba(212, 169, 90, 0.07), transparent 62%), rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.gm-theme .gm-graph-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gm-theme .gm-graph-tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--g-text);
+  background: rgba(20, 22, 27, 0.94);
+  border: 1px solid var(--g-border);
+  border-radius: 6px;
+  display: none;
+  z-index: 5;
+  white-space: nowrap;
+}
+.gm-theme .gm-graph-empty {
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--g-dim);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* 节点详情 */
+.gm-theme .gm-graph-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: 0; }
+.gm-theme .gm-graph-count { font-size: 12px; color: var(--g-muted); text-align: right; margin-top: 4px; }
+.gm-theme .gm-graph-count.over { color: var(--g-danger); font-weight: 600; }
+.gm-theme .gm-graph-rel-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--g-line); border-radius: 8px; background: rgba(0, 0, 0, 0.12); }
+.gm-theme .gm-graph-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-top: 1px solid var(--g-line); font-size: 13px; }
+.gm-theme .gm-graph-rel:first-child { border-top: none; }
+.gm-theme .gm-graph-rel-dir { font-weight: 600; }
+.gm-theme .gm-graph-rel-note { color: var(--g-muted); font-size: 12.5px; flex: 1 1 100%; }
+
+@media (max-width: 760px) {
+  .gm-theme .gm-graph-wrap { height: 380px; }
+  .gm-theme .gm-input.gm-graph-search { margin-left: 0; width: 100%; }
+}

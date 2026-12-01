@@ -1,0 +1,29 @@
+/* 「工具与排查」页(scripts/tools.js)。公共组件在 mainpanel.css,这里只放本页独有的。 */
+
+/* 运行日志 */
+.gm-theme .gm-log {
+  background: #0d0f13;
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  font-family: var(--g-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #9fd8b5;
+}
+.gm-theme .gm-log-line { border-bottom: 1px solid rgba(255, 236, 200, 0.05); padding: 2px 0; }
+.gm-theme .gm-log-line .t { color: var(--g-dim); }
+.gm-theme .gm-log-line.warn { color: #f0c674; }
+.gm-theme .gm-log-line.error { color: #f08a76; }
+.gm-theme .gm-log-wait { color: var(--g-dim); }
+
+/* 最近一次注入的记忆(弹窗在 #gm-layer 里,不在面板里,所以挂在 .gm-theme 上) */
+.gm-theme .gm-inj-item { border: 1px solid var(--g-line); border-left: 3px solid var(--g-info); border-radius: 8px; padding: 8px 12px; margin: 6px 0 10px; background: rgba(0, 0, 0, 0.18); }
+.gm-theme .gm-inj-item.is-dropped { border-left-color: var(--g-warn); opacity: 0.7; }
+.gm-theme .gm-inj-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px; color: var(--g-muted); margin-bottom: 6px; }
+.gm-theme .gm-inj-meta .gm-grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-theme .gm-inj-text { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.55; max-height: 220px; overflow-y: auto; }

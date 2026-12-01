@@ -1,0 +1,214 @@
+/* 「记忆检索」页(scripts/rag.js、scripts/bm25.js、scripts/rag_ui_components.js、scripts/mainpanel/retrieval_extras.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的。 */
+
+/* ==== R1(rag.js、rag_ui_components.js、rag_status.js、db_api.js、retrieval_extras.js)==== */
+
+/* 检索实验室的结果 */
+.gm-theme .gm-lab-results { margin-top: 10px; max-height: 460px; overflow-y: auto; }
+.gm-theme .gm-hit { border-top: 1px dashed var(--g-line); padding: 7px 0; font-size: 12.5px; line-height: 1.55; }
+.gm-theme .gm-hit:first-of-type { border-top: none; }
+.gm-theme .gm-hit-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--g-muted); font-size: 12px; margin-bottom: 3px; }
+.gm-theme .gm-hit-rank { color: var(--g-dim); font-variant-numeric: tabular-nums; }
+.gm-theme .gm-hit-score { color: var(--g-accent); font-variant-numeric: tabular-nums; }
+.gm-theme .gm-hit-src { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gm-theme .gm-hit-text { white-space: pre-wrap; word-break: break-word; }
+
+/* R2 宿主(#gm-ret-*-bm25)和「更多设置」里的分区:用 gm-card 只为分开记"有改动未保存",外观不画成卡 */
+.gm-theme .gm-card.gm-ret-host,
+.gm-theme .gm-card.gm-ret-sub {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+}
+.gm-theme .gm-card.gm-ret-host:empty { display: none; }
+/* 宿主里第一行和前面的行之间照样有分隔线 */
+.gm-theme .gm-ret-host > .gm-row:first-child,
+.gm-theme .gm-ret-host > .gm-sec:first-child + .gm-row { border-top: 1px solid var(--g-line); }
+.gm-theme .gm-card.gm-ret-sub { padding: 2px 0 0; }
+.gm-theme .gm-card.gm-ret-sub > .gm-card-foot { margin: 6px 0 10px; border: 1px solid var(--g-line); border-radius: 8px; }
+.gm-theme .gm-ret-sec { margin-bottom: 4px; }
+
+/* 卡里的小标题(「向量库(按意思找)」等) */
+.gm-theme .gm-ret-subhead {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--g-gold);
+  margin: 10px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gm-theme .gm-card-body > .gm-ret-subhead:first-child { margin-top: 2px; }
+
+/* 卡A:总开关关着时下面的子开关变淡;出错暂停的黄条 */
+.gm-theme .gm-ret-a-subs, .gm-theme #gm-ret-a-subs { transition: opacity 0.15s; }
+.gm-theme #gm-ret-a-subs.is-off { opacity: 0.55; }
+.gm-theme .gm-ret-cooldown { align-items: center; }
+.gm-theme .gm-ret-cooldown .gm-btn { flex: 0 0 auto; }
+
+/* 向量库列表、库管理弹窗 */
+.gm-theme .gm-ret-self-ic { color: var(--g-gold); }
+.gm-theme .gm-ret-warn-ic { color: var(--g-warn); }
+.gm-theme .gm-ret-librow .gm-checkline { min-width: 0; }
+.gm-theme .gm-ret-libname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gm-theme .gm-ret-librow.is-orphan { opacity: 0.8; }
+.gm-theme .gm-ret-librow .gm-btn.danger { flex: 0 0 auto; }
+.gm-theme .grudge-embed-badge:empty { display: none; }
+
+/* 表格(五路表、规则表、周期 / 节日表):窄屏左右滑 */
+.gm-theme .gm-ret-table-wrap { width: 100%; overflow-x: auto; }
+.gm-theme .gm-ret-strat-table { min-width: 560px; }
+.gm-theme .gm-ret-strat-table td { vertical-align: middle; }
+.gm-theme .gm-ret-strat-table .tag-input { width: 100%; min-width: 140px; }
+.gm-theme .gm-ret-strat-table .gm-unit { font-size: 11.5px; }
+.gm-theme .gm-ret-num { text-align: right; white-space: nowrap; }
+.gm-theme .gm-ret-rules-table { min-width: 640px; }
+.gm-theme .gm-ret-rules-table .gm-input { width: 100%; min-width: 90px; }
+.gm-theme .gm-ret-rules-table .gm-select { min-width: 120px; }
+.gm-theme .gm-ret-edit-table { min-width: 560px; }
+.gm-theme .gm-ret-rowbtns { white-space: nowrap; text-align: right; }
+
+/* 按意思找的检索词条目 */
+.gm-theme .gm-ret-prompts .gm-list-row { flex-wrap: wrap; }
+.gm-theme .gm-ret-prompt.is-text { flex-direction: column; align-items: stretch; gap: 6px; }
+.gm-theme .gm-ret-prompt-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gm-theme .gm-ret-prompt-head .gm-grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-theme .gm-ret-prompt .view-title-text { cursor: text; font-weight: 600; }
+.gm-theme .gm-ret-prompt-text { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; color: #d9cdb4; max-height: 120px; overflow-y: auto; padding-left: 22px; }
+.gm-theme .gm-ret-prompt .role-select { min-width: 110px; }
+.gm-theme .gm-ret-prompt .gm-textarea { min-height: 70px; }
+.gm-theme .gm-ret-ctx-ic { color: var(--g-info); }
+.gm-theme .gm-ret-prompt-missing { color: var(--g-warn); }
+.gm-theme .gm-ret-prompts .ui-sortable-helper { box-shadow: var(--g-shadow); }
+.gm-theme .gm-ret-prompts .ui-sortable-placeholder { visibility: visible !important; background: rgba(212, 169, 90, 0.08); border: 1px dashed var(--g-border); min-height: 40px; }
+
+/* 预览弹窗 */
+.gm-theme .gm-ret-pv-line { border-left: 2px solid var(--g-line); padding: 2px 0 6px 8px; margin: 4px 0; }
+.gm-theme .gm-ret-pv-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.gm-theme .gm-ret-pv-text { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+
+/* 跳转锚点(#gm-ret-more-dict):不占地方 */
+.gm-theme .gm-ret-anchor { height: 0; margin: 0; padding: 0; scroll-margin-top: 12px; }
+
+/* 最近一次检索弹窗:两页(按意思找 / 按关键词找) */
+.gm-theme .gm-ret-tabs { display: flex; gap: 8px; margin: 2px 0 10px; flex-wrap: wrap; }
+.gm-theme .gm-ret-tabs .gm-chip { padding: 4px 14px; font-size: 13px; }
+.gm-theme .gm-ret-diag { border: 1px solid var(--g-line); border-left: 3px solid var(--g-info); border-radius: 8px; padding: 6px 12px 8px; margin: 8px 0 10px; background: rgba(0, 0, 0, 0.18); }
+.gm-theme .gm-ret-diag .gm-ret-subhead { margin-top: 2px; }
+.gm-theme .gm-ret-diag-row { display: flex; gap: 10px; font-size: 12.5px; line-height: 1.6; }
+.gm-theme .gm-ret-diag-row .k { color: var(--g-muted); flex: 0 0 82px; }
+.gm-theme .gm-ret-diag-row .v { min-width: 0; word-break: break-word; }
+.gm-theme .gm-ret-diag-row.warn .v { color: var(--g-warn); }
+.gm-theme .gm-ret-res { border: 1px solid var(--g-line); border-left: 3px solid var(--g-gold); border-radius: 8px; margin: 6px 0; overflow: hidden; }
+.gm-theme .gm-ret-res.is-echo { border-left-color: #b88ae6; }
+.gm-theme .gm-ret-res.is-rerank { border-left-color: #4fc3b4; }
+.gm-theme .gm-ret-res-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; font-size: 12px; background: rgba(0, 0, 0, 0.2); }
+.gm-theme .gm-ret-res-text { padding: 8px 10px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow-y: auto; }
+.gm-theme .gm-ret-step { border-top: 1px dashed var(--g-line); padding: 5px 0; font-size: 12px; }
+.gm-theme .gm-ret-step:first-child { border-top: none; }
+.gm-theme .gm-ret-step-head { display: flex; align-items: center; gap: 8px; }
+.gm-theme .gm-ret-step-head .gm-grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--g-muted); }
+.gm-theme .gm-ret-step.plain { color: var(--g-muted); font-family: var(--g-mono); word-break: break-word; }
+
+/* 本聊天向量状态弹窗 */
+.gm-theme .gm-ret-progress { margin: 6px 0 10px; }
+.gm-theme .gm-ret-progress-text { display: flex; justify-content: space-between; font-size: 12px; color: var(--g-muted); margin-bottom: 4px; }
+.gm-theme .gm-ret-vs-row { border-top: 1px solid var(--g-line); background: rgba(0, 0, 0, 0.12); }
+.gm-theme .gm-ret-vs-row:first-child { border-top: none; }
+.gm-theme .gm-ret-vs-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; flex-wrap: wrap; }
+.gm-theme .gm-ret-vs-id { color: var(--g-gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gm-theme .gm-ret-vs-tags { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-theme .gm-ret-vs-toggle { color: var(--g-dim); font-size: 11px; width: 14px; text-align: center; transition: transform 0.15s; }
+.gm-theme .gm-ret-vs-body { padding: 8px 12px 10px 24px; border-top: 1px dashed var(--g-line); white-space: pre-wrap; word-break: break-word; font-size: 12.5px; color: #d9cdb4; }
+
+@media (max-width: 760px) {
+  .gm-theme .gm-ret-diag-row .k { flex-basis: 64px; }
+  .gm-theme .gm-ret-prompt-text { padding-left: 0; }
+}
+
+/* ==== R2(bm25.js、bm25_logic.js)==== */
+
+/* 宿主:骨架没给 .gm-card 时自己补上(只为单独记「有改动未保存」),外观不画成卡 */
+.gm-theme .gm-card.gm-r2-host { background: none; border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.gm-theme .gm-r2-mark { display: none !important; }
+.gm-theme [data-r2-host] > .gm-card-foot { margin: 6px 0 10px; border: 1px solid var(--g-line); border-radius: 8px; }
+.gm-theme .gm-r2-subhead { font-size: 12.5px; font-weight: 700; color: var(--g-gold); margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gm-theme .gm-r2-gap { margin-top: 6px; }
+.gm-theme .gm-r2-ico { color: var(--g-gold); width: 16px; text-align: center; flex: 0 0 auto; }
+
+/* 卡B:实际会查的库、本卡关联的库 */
+.gm-theme .gm-r2-libs .gm-list-row { flex-wrap: wrap; row-gap: 4px; }
+.gm-theme .gm-r2-lib-name { font-family: var(--g-mono); font-size: 12.5px; }
+
+/* 检索词:固定文字条目 */
+.gm-theme .gm-r2-prompts .gm-r2-prompt-row { flex-direction: column; align-items: stretch; gap: 6px; }
+.gm-theme .gm-r2-prompts .gm-r2-prompt-row.is-core { flex-direction: row; align-items: center; }
+.gm-theme .gm-r2-prompt-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gm-theme .gm-r2-prompt-head .gm-input { flex: 1 1 auto; min-width: 0; }
+.gm-theme .gm-r2-prompt-head .gm-select { min-width: 84px; width: 84px; }
+.gm-theme .gm-r2-prompt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.gm-theme .gm-r2-prompt-body { max-height: 160px; margin-left: 22px; }
+.gm-theme .gm-r2-prompt-row .gm-textarea { min-height: 70px; }
+.gm-theme .gm-r2-prompts .ui-sortable-helper { box-shadow: var(--g-shadow); }
+.gm-theme .gm-r2-prompts .ui-sortable-placeholder { visibility: visible !important; background: rgba(212, 169, 90, 0.08); border: 1px dashed var(--g-border); min-height: 40px; }
+
+/* 词典:词条表 */
+.gm-theme .gm-r2-words-wrap { border: 1px solid var(--g-line); border-radius: 8px; overflow: hidden; margin: 6px 0 2px; }
+.gm-theme .gm-r2-word-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--g-line); background: rgba(0, 0, 0, 0.12); }
+.gm-theme .gm-r2-word-row.gm-r2-words-head { border-top: none; background: rgba(255, 236, 200, 0.04); color: var(--g-muted); font-size: 12px; font-weight: 600; padding-top: 6px; padding-bottom: 6px; }
+.gm-theme .gm-r2-word-row.is-editing { background: rgba(212, 169, 90, 0.06); }
+.gm-theme .gm-r2-word-row .gm-input { width: 100%; min-width: 0; }
+.gm-theme .gm-r2-words .gm-list-empty { border-top: 1px solid var(--g-line); }
+.gm-theme .gm-r2-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; align-items: center; }
+.gm-theme .gm-r2-chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--g-line); background: rgba(255, 236, 200, 0.06); color: var(--g-text); word-break: break-all; }
+.gm-theme .gm-r2-chip.idx { color: var(--g-ok); border-color: rgba(116, 193, 147, 0.35); background: rgba(116, 193, 147, 0.08); }
+.gm-theme .gm-r2-row-actions { display: flex; gap: 4px; justify-content: flex-end; white-space: nowrap; }
+
+/* 关键词库同步状态弹窗 */
+.gm-theme .gm-r2-progress { margin: 8px 0; }
+.gm-theme .gm-r2-progress-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--g-muted); margin-bottom: 4px; }
+.gm-theme .gm-r2-slices { margin-top: 10px; }
+.gm-theme .gm-r2-slice { border: 1px solid var(--g-line); border-radius: 8px; margin-bottom: 6px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
+.gm-theme .gm-r2-slice.is-unsynced { border-left: 3px solid var(--g-warn); }
+.gm-theme .gm-r2-slice-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; flex-wrap: wrap; }
+.gm-theme .gm-r2-slice-id { color: var(--g-gold); font-weight: 700; font-family: var(--g-mono); font-size: 12.5px; }
+.gm-theme .gm-r2-caret { color: var(--g-dim); font-size: 11px; width: 14px; text-align: center; transition: transform 0.15s; }
+.gm-theme .gm-r2-slice.is-open .gm-r2-caret { transform: rotate(90deg); }
+.gm-theme .gm-r2-slice-words { padding: 0 10px 7px; font-size: 12px; color: var(--g-muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.gm-theme .gm-r2-slice-text { padding: 8px 12px 10px; border-top: 1px dashed var(--g-line); white-space: pre-wrap; word-break: break-word; font-size: 12.5px; color: #d9cdb4; }
+
+/* 管理关键词库弹窗(窄屏左右滑)、导出时的勾选列表 */
+.gm-theme .gm-r2-table-wrap { width: 100%; overflow-x: auto; }
+.gm-theme .gm-r2-manage { min-width: 600px; }
+.gm-theme .gm-r2-manage .gm-select { min-width: 140px; width: 100%; }
+.gm-theme .gm-r2-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.gm-theme .gm-r2-center { text-align: center; }
+.gm-theme .gm-r2-td-actions { white-space: nowrap; text-align: right; }
+.gm-theme .gm-r2-td-actions .gm-btn + .gm-btn { margin-left: 6px; }
+.gm-theme .gm-r2-pick { cursor: pointer; }
+
+/* 最近一次检索(按关键词):记忆检索页的两页弹窗也用这段 */
+.gm-theme .gm-r2-hit { border: 1px solid var(--g-line); border-left: 3px solid var(--g-ok); border-radius: 8px; margin: 6px 0; overflow: hidden; }
+.gm-theme .gm-r2-hit.is-intent { border-left-color: #b88ae6; }
+.gm-theme .gm-r2-hit-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 10px; font-size: 12px; color: var(--g-muted); background: rgba(0, 0, 0, 0.2); }
+.gm-theme .gm-r2-hit-rank { color: var(--g-dim); font-variant-numeric: tabular-nums; }
+.gm-theme .gm-r2-hit-score { color: var(--g-accent); font-variant-numeric: tabular-nums; }
+.gm-theme .gm-r2-hit-src { font-family: var(--g-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gm-theme .gm-r2-hit-terms { padding: 5px 10px 0; font-size: 12px; color: var(--g-ok); }
+.gm-theme .gm-r2-hit-text { padding: 6px 10px 8px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow-y: auto; }
+
+/* 检索词预览 */
+.gm-theme .gm-r2-notes { margin-bottom: 6px; }
+.gm-theme .gm-r2-floor { border-left: 2px solid var(--g-line); padding: 2px 0 6px 8px; margin: 4px 0; }
+.gm-theme .gm-r2-floor-meta { font-size: 12px; color: var(--g-muted); margin-bottom: 2px; }
+.gm-theme .gm-r2-floor-text { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+
+@media (max-width: 760px) {
+  .gm-theme .gm-r2-word-row { grid-template-columns: 1fr; gap: 6px; }
+  .gm-theme .gm-r2-word-row.gm-r2-words-head { display: none; }
+  .gm-theme .gm-r2-row-actions { justify-content: flex-start; }
+  .gm-theme .gm-r2-prompt-body { margin-left: 0; }
+}

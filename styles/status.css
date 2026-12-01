@@ -1,0 +1,209 @@
+/* 「状态追踪」页(scripts/status.js、scripts/status_gc_ui.js、scripts/status_v7_ui.js)。
+   公共组件在 mainpanel.css,这里只放本页独有的;选择器挂在 .gm-theme 下(弹窗在 #gm-layer 里,不在面板里)。 */
+/* ==== S1(scripts/status.js、scripts/status_gc_ui.js)==== */
+/* 只作用在 S1 自己的元素上:页面里的挂在 #tab-status 下,弹窗里的挂在各自的根上(.gm-st-dialog = status.js 的内容弹窗;
+   #grudge-history-modal、#grudge-zod-test-modal、#grudge-gc-management-modal)。类名 gm-st- 开头 */
+
+/* 卡A:新版几行(S2 画)的宿主夹在两行之间,由宿主自己画分隔线,不去改 S2 的行 */
+#tab-status #grudge-v7-core-card:not(:empty) { border-top: 1px solid var(--g-line); }
+#tab-status #gm-st-off-note .gm-callout { margin: 0 0 8px; }
+#tab-status .gm-st-v7-wait .gm-row-desc,
+#tab-status .gm-st-v7-fallback .gm-card-sub { color: var(--g-dim); }
+
+/* 更多设置里的小节:有保存按钮的是一张小卡(自己的"有改动未保存"),只有按钮的是一段 */
+#tab-status .gm-card.gm-st-sub {
+  background: rgba(0, 0, 0, 0.16);
+  box-shadow: none;
+  border-color: var(--g-line);
+  margin: 12px 0;
+}
+#tab-status .gm-st-sub-head { padding: 2px 14px 0; }
+#tab-status .gm-st-sub-head .gm-sec-title { margin-top: 10px; flex-wrap: wrap; }
+#tab-status .gm-st-sub-body { padding: 0 14px 8px; }
+#tab-status .gm-st-sub > .gm-card-foot { padding: 8px 14px; }
+#tab-status .gm-st-secwrap { margin: 12px 0; }
+#tab-status .gm-st-secwrap > .gm-btns { margin: 6px 0; }
+#tab-status .gm-st-tools { margin: 4px 0 8px; }
+/* 回滚与备份:宿主里没东西(新版设置没挂进来)就不显示这一节 */
+#tab-status #gm-st-sec-rollback:has(> #gm-st-more-rollback:empty) { display: none; }
+
+/* 状态全文、校准结果的对比视图 */
+#tab-status .gm-st-diff {
+  font-family: var(--g-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 4px 0 8px;
+}
+#tab-status .gm-st-diff small { font-size: 11px; opacity: 0.8; }
+#tab-status .gm-st-d-add { color: #8fd5a6; }
+#tab-status .gm-st-d-del { color: #f08a76; text-decoration: line-through; opacity: 0.85; }
+#tab-status .gm-st-d-del small { text-decoration: none; }
+#tab-status .gm-st-d-mod { color: #e8c172; }
+#tab-status .gm-st-d-same { color: var(--g-muted); }
+#tab-status .gm-st-d-key { color: var(--g-text); }
+#tab-status .gm-row-desc .gm-st-d-add,
+#tab-status .gm-row-desc .gm-st-d-del,
+#tab-status .gm-row-desc .gm-st-d-mod { text-decoration: none; opacity: 1; }
+#tab-status .gm-st-v-obj, #tab-status .gm-st-v-arr { color: var(--g-dim); }
+#tab-status .gm-st-v-str { color: #e9dcc1; }
+#tab-status .gm-st-v-num { color: var(--g-info); }
+#tab-status #status-yaml-content,
+#tab-status #hist-yaml-content,
+#tab-status #greeting-yaml-content,
+#tab-status #gc-result-content { margin: 4px 0 8px; }
+#tab-status #status-yaml-content { min-height: 240px; }
+#tab-status #gc-info-bar { margin: 6px 0 2px; }
+#tab-status #gc-info-bar b { color: var(--g-text); }
+#tab-status .gm-st-over { color: var(--g-danger); }
+
+/* 历史楼层列表(弹窗) */
+#grudge-history-modal .gm-st-hist-list { max-height: 60vh; overflow-y: auto; }
+#grudge-history-modal .gm-st-hist-item { cursor: pointer; }
+#grudge-history-modal .gm-st-hist-item:hover { background: rgba(212, 169, 90, 0.08); }
+#grudge-history-modal .gm-st-hist-no { font-weight: 700; white-space: nowrap; color: var(--g-gold); }
+#grudge-history-modal .gm-st-hist-preview { color: var(--g-muted); font-size: 12.5px; }
+
+/* 旧版状态提示词条目 */
+#tab-status .gm-st-prompts { max-height: 520px; overflow-y: auto; }
+#tab-status .gm-st-prow.normal { flex-direction: column; align-items: stretch; gap: 6px; }
+#tab-status .gm-st-prow-view, #tab-status .gm-st-prow-edit { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+#tab-status .gm-st-prow-title { cursor: text; font-weight: 600; }
+#tab-status .gm-st-prow-edit .gm-select { min-width: 84px; width: 84px; }
+#tab-status .gm-st-prow-edit .gm-input { flex: 1 1 auto; min-width: 0; }
+#tab-status .gm-st-prow .content-input { min-height: 64px; }
+#tab-status .gm-st-prompts .ui-sortable-helper { box-shadow: var(--g-shadow); }
+#tab-status .gm-st-prompts .ui-sortable-placeholder { visibility: visible !important; background: rgba(212, 169, 90, 0.08); border: 1px dashed var(--g-border); height: 44px; }
+
+/* 输出校验规则 */
+#tab-status .gm-st-zrules { border: 1px solid var(--g-line); border-radius: 8px; overflow: hidden; margin: 6px 0; }
+#tab-status .gm-st-zrules:empty { display: none; }
+#tab-status .gm-st-zrule { flex-direction: column; align-items: stretch; gap: 6px; }
+#tab-status .gm-st-zrule-top { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+#tab-status .gm-st-zrule-top .rule-path { flex: 1 1 auto; min-width: 0; font-family: var(--g-mono); font-size: 12.5px; }
+#tab-status .gm-st-zrule-top .gm-select { min-width: 96px; width: 96px; }
+#tab-status .gm-st-zrule-args { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#tab-status .gm-st-zrule-args label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+#grudge-zod-test-modal .gm-st-zlog { min-height: 140px; max-height: 320px; }
+#grudge-zod-test-modal .gm-st-zlog-line { padding: 2px 0; border-bottom: 1px dashed var(--g-line); }
+#grudge-zod-test-modal .gm-st-zlog-line.success { color: #8fd5a6; }
+#grudge-zod-test-modal .gm-st-zlog-line.warn { color: #e8c172; }
+#grudge-zod-test-modal .gm-st-zlog-line.error { color: #f08a76; }
+
+/* 旧样式模板(在卡C 里,由 S2 摆放;S2 没加载时在本页的备用卡里) */
+#tab-status .gm-card.gm-st-legacy { margin: 10px 0; }
+#tab-status .gm-st-beautify-preview { margin: 6px 0; border: 1px dashed var(--g-border); border-radius: 8px; padding: 10px; min-height: 60px; background: rgba(0, 0, 0, 0.25); }
+
+/* status.js 的内容弹窗(预览确认、格式修复、提示词预览、同步进行中),根上带 .gm-st-dialog */
+.gm-st-dialog *, .gm-st-dialog *::before, .gm-st-dialog *::after { box-sizing: border-box; }
+.gm-st-dialog .gm-st-pre-line { white-space: pre-wrap; word-break: break-word; }
+.gm-st-dialog .gm-st-change-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.gm-st-dialog .gm-st-change { white-space: pre-wrap; word-break: break-all; font-size: 12.5px; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.2); }
+.gm-st-dialog .gm-st-change.add b { color: #8fd5a6; }
+.gm-st-dialog .gm-st-change.mod b, .gm-st-dialog .gm-st-change.rename b { color: #e8c172; }
+.gm-st-dialog .gm-st-change.del b { color: #f08a76; }
+.gm-st-dialog .gm-st-preview { display: flex; flex-direction: column; gap: 8px; }
+.gm-st-dialog .gm-st-preview > .gm-callout { display: block; }
+.gm-st-dialog .gm-st-pblock { border: 1px solid var(--g-line); border-radius: 8px; background: rgba(0, 0, 0, 0.14); }
+.gm-st-dialog .gm-st-pblock > summary { cursor: pointer; padding: 8px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; user-select: none; }
+.gm-st-dialog .gm-st-pblock > summary::-webkit-details-marker { display: none; }
+.gm-st-dialog .gm-st-pblock > summary::before { content: "▸"; color: var(--g-gold); transition: transform 0.15s; }
+.gm-st-dialog .gm-st-pblock[open] > summary::before { transform: rotate(90deg); }
+.gm-st-dialog .gm-st-pblock-title { font-weight: 600; }
+.gm-st-dialog .gm-st-pblock > .gm-pre { margin: 0 10px 10px; }
+.gm-st-dialog .gm-st-yamlfix-cols { display: flex; gap: 12px; margin-top: 8px; }
+.gm-st-dialog .gm-st-yamlfix-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+/* 校准规则弹窗 */
+#grudge-gc-management-modal .gm-st-gc-rrow { display: flex; align-items: center; gap: 8px; }
+#grudge-gc-management-modal .gm-st-gc-rrow .gm-select { min-width: 84px; width: 84px; }
+#grudge-gc-management-modal .gm-st-gc-rrow .gm-input { flex: 1 1 auto; min-width: 0; font-family: var(--g-mono); font-size: 12.5px; }
+#grudge-gc-management-modal .gm-st-gc-prompts { max-height: 46vh; overflow-y: auto; }
+#grudge-gc-management-modal .gm-st-gc-prow { flex-direction: column; align-items: stretch; gap: 6px; }
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-header { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; min-width: 0; }
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-view,
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-edit { min-width: 0; }
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-edit .gm-select { min-width: 84px; width: 84px; }
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-edit .gm-input { flex: 1 1 auto; min-width: 0; }
+#grudge-gc-management-modal .gm-st-gc-prow.is-open .toggle-icon { transform: rotate(180deg); }
+#grudge-gc-management-modal .gm-st-gc-prow .gc-prompt-body .gm-pre { max-height: 260px; }
+
+@media (max-width: 760px) {
+  .gm-st-dialog .gm-st-yamlfix-cols { flex-direction: column; }
+  #tab-status .gm-st-zrule-top { flex-wrap: wrap; }
+  #tab-status .gm-st-zrule-top .rule-path { flex-basis: 100%; }
+  #tab-status .gm-st-prow-edit { flex-wrap: wrap; }
+  #tab-status .gm-st-sub-head, #tab-status .gm-st-sub-body { padding-left: 10px; padding-right: 10px; }
+}
+
+/* ==== S2(scripts/status_v7_ui.js)==== */
+/* 类名一律 gm-v7- 开头,和 S1 的 gm-st- 类分开 */
+
+/* 卡A 里的新版几行:提示条、按钮行;「倒计时显示在哪」放在 S1 留的位置时补上分隔线 */
+#grudge-v7-core-card > .gm-callout { margin: 8px 0; }
+#gm-st-v7-countdown-pos > .gm-row:first-child { border-top: 1px solid var(--g-line); }
+.gm-v7-reminder-btns { margin-top: 8px; }
+
+/* 小字说明、进度与结果(没内容时不占地方) */
+.gm-v7-note { font-size: 12.5px; color: var(--g-muted); margin: 4px 0; white-space: pre-wrap; word-break: break-word; }
+.gm-v7-note.ok { color: var(--g-ok); }
+.gm-v7-note.warn { color: var(--g-warn); }
+.gm-v7-note.err { color: var(--g-danger); }
+.gm-v7-progress { font-size: 12.5px; color: var(--g-muted); white-space: pre-wrap; word-break: break-word; margin: 0 0 8px; }
+.gm-v7-progress:empty { display: none; }
+
+/* 卡B 附加记录:旧版卡上整块变淡(仍能改);每块下面的提示区与位置清单 */
+.gm-v7-dim { opacity: 0.6; }
+.gm-v7-board { margin: 2px 0 8px; }
+.gm-v7-board:empty { display: none; }
+.gm-v7-board .gm-callout { margin: 4px 0 6px; }
+.gm-v7-board .gm-callout > div { min-width: 0; flex: 1 1 auto; }
+.gm-v7-leaks { max-height: 240px; overflow-y: auto; margin: 6px 0 0; }
+.gm-v7-leak { align-items: baseline; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+.gm-v7-leak b { color: var(--g-gold); font-weight: 600; flex: 0 0 auto; max-width: 45%; }
+
+/* 卡C 正文尾面板:旧样式模板摆在「旧样式模板」折叠区里,它自带的标题由折叠标题代替;
+   合并保存时它自带的保存按钮藏了,没改动时连底栏一起不显示 */
+.gm-v7-legacy-slot { margin: 2px 0 6px; }
+.gm-v7-legacy-slot > .gm-st-sub > .gm-st-sub-head { display: none; }
+.gm-v7-legacy-slot.is-merged > .gm-card:not(.is-dirty) > .gm-card-foot { display: none; }
+.gm-v7-floor-status { font-size: 12px; color: var(--g-muted); }
+.gm-v7-floor-status.ok { color: var(--g-ok); }
+.gm-v7-floor-status.err { color: var(--g-danger); }
+
+/* 地点簿 / 势力簿初始化预览 */
+.gm-v7-preview .gm-dlg-lead { margin-bottom: 8px; }
+.gm-v7-preview-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-height: 52vh; overflow-y: auto; }
+.gm-v7-change { padding: 4px 8px; border-left: 3px solid var(--g-line); border-radius: 4px; background: rgba(0, 0, 0, 0.18); white-space: pre-wrap; word-break: break-all; }
+.gm-v7-change b { margin-right: 6px; }
+.gm-v7-change.add { border-left-color: var(--g-ok); }
+.gm-v7-change.add b { color: #8fd5a6; }
+.gm-v7-change.mod { border-left-color: var(--g-gold); }
+.gm-v7-change.mod b, .gm-v7-change.rename b { color: #e8c172; }
+.gm-v7-change.rename { border-left-color: var(--g-info); }
+.gm-v7-change.del { border-left-color: var(--g-danger); }
+.gm-v7-change.del b { color: #f08a76; }
+.gm-v7-dropped { margin-top: 10px; }
+.gm-v7-dropped > summary { cursor: pointer; color: var(--g-muted); font-size: 12.5px; }
+.gm-v7-dropped .gm-v7-progress { margin: 4px 0 0; }
+
+/* 页内跳转(去升级向导)时目标行闪一下 */
+.gm-v7-flash { animation: gm-v7-flash 1.6s ease-out; border-radius: 6px; }
+@keyframes gm-v7-flash {
+  0% { background: rgba(226, 85, 60, 0.24); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-v7-flash { animation: none; outline: 2px solid rgba(226, 85, 60, 0.5); }
+}
+@media (max-width: 760px) {
+  .gm-v7-leak b { max-width: 100%; }
+  .gm-v7-leak { flex-wrap: wrap; }
+}

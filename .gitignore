@@ -1,0 +1,7 @@
+node_modules/
+tools/migrate-from-anima/备份/
+*.bak
+*.bak_*
+*.orig
+.DS_Store
+Thumbs.db

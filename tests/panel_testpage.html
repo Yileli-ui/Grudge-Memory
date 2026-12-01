@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记恶面板静态测试页</title>
+<!--
+  面板静态测试页(设计 D10 三)。用法:在扩展目录执行 python -m http.server 8765 --bind 127.0.0.1,
+  浏览器打开 http://127.0.0.1:8765/tests/panel_testpage.html。
+  页面以 ES 模块方式加载 scripts/panel/*;import map 把 ../scripts/status_logic.js 指到 panel_fixture.js,
+  面板宿主与工具页取到的 status_logic 是夹具里的假实现(只记录调用、不写数据)。
+  全部数据是占位串;夹具值里故意放了尖括号占位,必须以文字出现(页内"静态自检"核对)。
+  本页自己的脚本一律用 textContent / createElement,不用 innerHTML。
+  经典页用 vendor/purify.min.js 净化:从酒馆 node_modules/dompurify/dist 复制的同版本 DOMPurify(许可见同目录
+  purify.LICENSE.txt),静态服务拿不到酒馆自己的那一份。只有本测试页载入它,扩展运行时用酒馆提供的 window.DOMPurify。
+-->
+<script src="./vendor/purify.min.js"></script>
+<script type="importmap">
+{ "imports": { "../scripts/status_logic.js": "./panel_fixture.js" } }
+</script>
+<style>
+  :root {
+    --SmartThemeBodyColor: rgb(220, 220, 210);
+    --SmartThemeEmColor: rgb(145, 145, 145);
+    --SmartThemeQuoteColor: rgb(225, 138, 36);
+    --SmartThemeBotMesBlurTintColor: rgba(60, 60, 60, 0.35);
+    --SmartThemeBlurTintColor: rgba(23, 23, 23, 0.92);
+    --SmartThemeShadowColor: rgba(0, 0, 0, 0.5);
+    --SmartThemeBorderColor: rgba(0, 0, 0, 0.5);
+    --mainFontSize: 16px;
+    --mainFontFamily: system-ui, "Microsoft YaHei", sans-serif;
+    --monoFontFamily: ui-monospace, Consolas, monospace;
+    --tp-bg: #1b1b1f;
+    --tp-mes: rgba(255, 255, 255, 0.04);
+    --tp-line: rgba(255, 255, 255, 0.12);
+    color-scheme: dark;
+  }
+  :root.light {
+    --SmartThemeBodyColor: rgb(40, 40, 40);
+    --SmartThemeEmColor: rgb(110, 110, 110);
+    --SmartThemeQuoteColor: rgb(180, 83, 42);
+    --SmartThemeBotMesBlurTintColor: rgba(235, 235, 230, 0.6);
+    --SmartThemeBlurTintColor: rgba(250, 250, 248, 0.95);
+    --SmartThemeShadowColor: rgba(0, 0, 0, 0.18);
+    --tp-bg: #f2f1ec;
+    --tp-mes: rgba(0, 0, 0, 0.03);
+    --tp-line: rgba(0, 0, 0, 0.12);
+    color-scheme: light;
+  }
+  body { margin: 0; background: var(--tp-bg); color: var(--SmartThemeBodyColor); font-family: var(--mainFontFamily); font-size: var(--mainFontSize); }
+  #controls { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: var(--SmartThemeBlurTintColor); border-bottom: 1px solid var(--tp-line); }
+  #controls button, #controls select { font: inherit; font-size: 0.85em; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--tp-line); background: transparent; color: inherit; cursor: pointer; }
+  #controls button[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor); color: var(--SmartThemeQuoteColor); }
+  #controls .grp { display: inline-flex; gap: 4px; align-items: center; padding-right: 8px; border-right: 1px solid var(--tp-line); }
+  #controls .grp:last-child { border-right: 0; }
+  #report { margin: 8px 12px; padding: 8px 10px; white-space: pre-wrap; font-family: var(--monoFontFamily); font-size: 0.8em; border: 1px dashed var(--tp-line); border-radius: 8px; max-height: 40vh; overflow: auto; }
+  #report:empty { display: none; }
+  #shot-list { margin: 8px 12px; padding: 6px 10px; border: 1px dashed var(--tp-line); border-radius: 8px; font-size: 0.85em; }
+  #shot-list summary { cursor: pointer; font-weight: 600; }
+  #shot-list ol { margin: 6px 0 2px; padding-left: 1.6em; }
+  #shot-list li { margin: 2px 0; }
+  #shot-list .note { margin: 6px 0; color: var(--SmartThemeEmColor); }
+  #chat-wrap { margin: 12px auto; width: 1280px; max-width: calc(100vw - 24px); }
+  #chat { display: flex; flex-direction: column; gap: 10px; }
+  .mes { padding: 8px 12px; border-radius: 10px; background: var(--tp-mes); border: 1px solid var(--tp-line); }
+  .mes[is_user="true"] { opacity: 0.8; }
+  .mes[is_system="true"] { opacity: 0.6; }
+  .ch_name { font-weight: 600; font-size: 0.85em; color: var(--SmartThemeEmColor); }
+  .mes_text { margin: 4px 0; white-space: pre-wrap; }
+  /* 与扩展 style.css 新增的两条宿主外观一致(D7 二 4) */
+  .mes_block > .grudge-host { display: block; margin-right: var(--mes-right-spacing, 0px); }
+</style>
+</head>
+<body>
+<div id="controls" role="toolbar" aria-label="测试控件">
+  <span class="grp">
+    <label>变体
+      <select id="sel-variant">
+        <option value="countdown">最新 AI 楼:倒计时中</option>
+        <option value="failed">最新 AI 楼:抽取失败</option>
+      </select>
+    </label>
+    <label>本卡
+      <select id="sel-pipeline">
+        <option value="v7">v7</option>
+        <option value="v6">v6</option>
+      </select>
+    </label>
+  </span>
+  <span class="grp">
+    <label>皮肤
+      <select id="sel-skin">
+        <option value="theme">跟随酒馆主题</option>
+        <option value="neon">记恶血红霓虹</option>
+        <option value="paper">素笺浅色</option>
+        <option value="classic">经典皮肤</option>
+      </select>
+    </label>
+    <button type="button" data-width="1280" aria-pressed="true">1280</button>
+    <button type="button" data-width="768">768</button>
+    <button type="button" data-width="390">390</button>
+  </span>
+  <span class="grp">
+    <button type="button" id="btn-faction" aria-pressed="false">启用势力簿</button>
+  </span>
+  <span class="grp">
+    <button type="button" id="btn-coarse" aria-pressed="false">粗指针</button>
+    <button type="button" id="btn-reduce" aria-pressed="false">减少动效</button>
+    <button type="button" id="btn-light" aria-pressed="false">浅色底</button>
+  </span>
+  <span class="grp">
+    <button type="button" id="btn-countdown">触发倒计时</button>
+    <button type="button" id="btn-countdown-pause" aria-pressed="false">暂停倒计时</button>
+    <button type="button" id="btn-extracting" aria-pressed="false">模拟抽取中</button>
+    <button type="button" id="btn-fail">模拟失败</button>
+    <button type="button" id="btn-unsaved" aria-pressed="false">模拟未保存</button>
+    <button type="button" id="btn-keyboard" aria-pressed="false">模拟软键盘</button>
+  </span>
+  <span class="grp">
+    <button type="button" id="btn-expand-all">展开全部楼</button>
+    <label>全部楼切到
+      <select id="sel-page">
+        <option value="">(页签)</option>
+        <option value="classic">经典</option>
+        <option value="overview">概览</option>
+        <option value="chars">角色</option>
+        <option value="place">地点簿</option>
+        <option value="faction">势力簿</option>
+        <option value="goals">近期目标</option>
+        <option value="changes">本楼变更</option>
+        <option value="timeline">时间线</option>
+        <option value="history">字段历史</option>
+        <option value="tools">工具</option>
+      </select>
+    </label>
+    <button type="button" id="btn-menu">行菜单浮层</button>
+    <button type="button" id="btn-drawer">底部编辑抽屉</button>
+    <button type="button" id="btn-confirm">确认框</button>
+  </span>
+  <span class="grp">
+    <button type="button" id="btn-selfcheck">静态自检</button>
+    <button type="button" id="btn-log">调用记录</button>
+    <button type="button" id="btn-clear">清空报告</button>
+  </span>
+</div>
+<div id="report" role="log" aria-live="polite"></div>
+<details id="shot-list">
+  <summary>截图清单(D10 三 4、D7 七-乙(三);四种皮肤 × 1280 / 768 / 390 三个宽度,每个组合各截一轮)</summary>
+  <p class="note">编辑入口接的是真实的 panel_edit、panel_edit_controls(写入经夹具里的假 commit,不写真数据)。经典页用本目录 vendor/purify.min.js(与酒馆同版本的 DOMPurify)净化;这个文件缺失时经典页签只显示“需要 DOMPurify”的说明,截图改在酒馆里补。</p>
+  <ol>
+    <li>折叠状态条的各状态灯:最新状态楼“已更新”、旧快照楼(#4)、v6 写入楼(#6)、错位楼(#14)、正文被编辑的楼(#16)、最新 AI 楼倒计时(点“触发倒计时”)、失败(变体切到“抽取失败”或点“模拟失败”)、未保存(点“模拟未保存”)</li>
+    <li>展开后的每个页签:点“展开全部楼”,再用“全部楼切到”逐页切换(概览、角色、地点簿、势力簿、近期目标、本楼变更、时间线、字段历史、工具)</li>
+    <li>角色页:#20 的“占位女甲”卡片展开 NSFW 折叠区;档案小节标题的行菜单;孤立档案卡片</li>
+    <li>近期目标页:展开“未注入”区(未放行的行与本轮淘汰);1280 与 768 为表格,390 为卡片</li>
+    <li>地点簿、势力簿页:1280 与 768 为表格(每个字段单元格带字段锁、铅笔、历史;旧楼 #18 为“…”),390 为卡片;势力簿先点“启用势力簿”再截可编辑态,不点时为“未启用”只读态(锁不可点,行菜单只有删除)</li>
+    <li>本楼变更页(#20):四节丢弃记录、本轮淘汰、覆盖层冲突、派生说明;“撤回这条变更”:世界 › 天气(整条撤销)、世界 › 社会事件(只写回这一条)</li>
+    <li>时间线、字段历史(点任一字段旁的历史按钮带路径打开)</li>
+    <li>工具页:含副模型用量表与体积;自然语言修改、基线重置、清理废弃字段、地点簿初始化各点一次“预览”,截预览框(引擎真算的变更与被锁拦下)</li>
+    <li>失败卡片:变体切到“抽取失败”,展开最新 AI 楼</li>
+    <li>倒计时环:点“触发倒计时”,再点“暂停倒计时”截暂停原因</li>
+    <li>行菜单浮层:点“行菜单浮层”(最新状态楼要先切到角色页或地点簿页)</li>
+    <li>底部编辑抽屉:先开“粗指针”再点“底部编辑抽屉”;再开“模拟软键盘”截抽屉上移</li>
+    <li>确认框:点“确认框”;本楼变更页撤回冲突与“一并撤回”的确认框</li>
+    <li>每类编辑控件的编辑态:text、衣柜、列表项、债务项、在场状态、枚举(含待核对)、债务方向、时间、持有金钱增减、档案标签</li>
+    <li>新建角色对话框、新建行对话框(近期目标、地点簿、势力簿)、改名对话框、删除角色对话框的两种按钮</li>
+    <li>四级锁图标(字段、列表项、条目、根)与锁对话框</li>
+    <li>旧楼 #18 字段旁的“…”菜单(带到现在、仅订正本楼、折叠的向后传播)</li>
+    <li>继承楼横幅(#22,两个变体各一张)、待确认删除(#20 概览)、带入横幅(#20 概览;“抽取失败”变体下 #22 的“同步后可带入”)</li>
+    <li>经典页:皮肤切到“经典皮肤”,或“全部楼切到”经典</li>
+    <li>每轮截完点“静态自检”,报告区全部为“通过”</li>
+  </ol>
+</details>
+<div id="chat-wrap"><div id="chat"></div></div>
+
+<script type="module">
+import * as FX from "./panel_fixture.js";
+import { initPanelHost, scheduleReconcile } from "../scripts/panel/panel_host.js";
+import { startCountdown, cancelCountdown, pauseCountdown, resumeCountdown, configureCountdown, getCountdownState } from "../scripts/status_countdown.js";
+import { addSharedCss } from "../scripts/panel/panel_style.js";
+import { openPopover, closeAllPopovers, deepActiveElement } from "../scripts/panel/panel_popover.js";
+import { getEntryLog } from "../scripts/panel/panel_bar.js";
+import { normalizeFloorBody } from "../scripts/utils.js";
+
+const $ = (id) => document.getElementById(id);
+// 测试页放在后台标签或被遮住的预览窗格里时浏览器不发动画帧,宿主的对账就停住:这里让动画帧与
+// 一个短定时器赛跑,谁先到就执行(只执行一次)。只影响本测试页
+const nativeRaf = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = (fn) => {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    fn(performance.now());
+  };
+  nativeRaf(run);
+  return setTimeout(run, 50);
+};
+// 同理,窗口不绘制时交叉观察器不报告进入视野,展开区会一直停在骨架屏;测试页不做懒构建
+window.IntersectionObserver = undefined;
+const eventSource = FX.createEventSource();
+const state = { variant: "countdown", pipeline: "v7", skin: "theme", reduce: false, coarse: false, keyboard: false, extracting: false, unsaved: false, paused: false, faction: false };
+let env = null;
+let inited = false;
+
+function report(...lines) {
+  const el = $("report");
+  el.textContent = (el.textContent ? el.textContent + "\n" : "") + lines.join("\n");
+  el.scrollTop = el.scrollHeight;
+}
+
+function emit(name, detail = {}) {
+  window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+function panelSettings() {
+  return {
+    mode: "both",
+    skin: state.skin,
+    custom_css: "",
+    classic_raw_paths: [],
+    expand: "latest",
+    show_inherited: true,
+    nsfw_collapsed: true,
+    max_floors: 40,
+    reduce_motion: state.reduce ? "on" : "off",
+    countdown_display: "both",
+    auto_lock_on_edit: false,
+  };
+}
+
+function buildChatDom() {
+  const list = env.ctx.chat;
+  $("chat").replaceChildren(
+    ...list.map((m, i) => {
+      const mes = document.createElement("div");
+      mes.className = i === list.length - 1 ? "mes last_mes" : "mes";
+      mes.setAttribute("mesid", String(i));
+      mes.setAttribute("is_user", m.is_user ? "true" : "false");
+      if (m.is_system) mes.setAttribute("is_system", "true");
+      const block = document.createElement("div");
+      block.className = "mes_block";
+      const name = document.createElement("div");
+      name.className = "ch_name";
+      name.textContent = `#${i} ${m.name}${m.is_system ? "(已被总结隐藏)" : ""}${Array.isArray(m.swipes) && m.swipes.length > 1 ? ` · 第 ${m.swipe_id + 1}/${m.swipes.length} 个回复` : ""}`;
+      const text = document.createElement("div");
+      text.className = "mes_text";
+      text.textContent = m.mes;
+      const media = document.createElement("div");
+      media.className = "mes_media_wrapper";
+      block.append(name, text, media);
+      mes.append(block);
+      return mes;
+    }),
+  );
+}
+
+function boot() {
+  closeAllPopovers("reboot");
+  cancelCountdown({ silent: true, reason: "chat_changed" });
+  env = FX.installFixtureEnv({ variant: state.variant, pipeline: state.pipeline, eventSource });
+  env.extracting = state.extracting;
+  applyFaction();
+  configureCountdown({ getChatInfo: () => ({ chatId: env.ctx.chatId, chat: env.ctx.chat }) });
+  buildChatDom();
+  if (!inited) {
+    inited = true;
+    initPanelHost({
+      getContext: () => env.ctx,
+      getPanelSettings: panelSettings,
+      isMasterOn: () => true,
+      isStatusOn: () => true,
+      bodyOf: (t) => normalizeFloorBody(t),
+      bodyOfV6: (t) => normalizeFloorBody(t),
+    });
+  }
+  scheduleReconcile("all");
+}
+
+// 势力簿开关:夹具里势力簿默认未启用(未启用模块的残留数据);打开后可截可编辑态与新建行入口
+function applyFaction() {
+  const mods = state.faction ? ["近期目标", "地点簿", "势力簿"] : ["近期目标", "地点簿"];
+  env.info.enabledModules = mods;
+  const st = env.ctx.extensionSettings?.grudge_memory_system?.status;
+  if (st) st.enabled_modules = [...mods];
+}
+
+// ---------------------------------------------------------------- 控件
+
+function toggleBtn(id, key, fn) {
+  $(id).addEventListener("click", () => {
+    state[key] = !state[key];
+    $(id).setAttribute("aria-pressed", state[key] ? "true" : "false");
+    fn(state[key]);
+  });
+}
+
+$("sel-variant").addEventListener("change", (e) => {
+  state.variant = e.target.value;
+  boot();
+});
+$("sel-pipeline").addEventListener("change", (e) => {
+  state.pipeline = e.target.value;
+  boot();
+});
+$("sel-skin").addEventListener("change", (e) => {
+  state.skin = e.target.value;
+  emit("grudge:panel_settings_changed", { scope: "test", keys: ["skin"] });
+});
+for (const b of document.querySelectorAll("[data-width]")) {
+  b.addEventListener("click", () => {
+    for (const x of document.querySelectorAll("[data-width]")) x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    $("chat-wrap").style.width = `${b.getAttribute("data-width")}px`;
+  });
+}
+
+// 粗指针:浏览器模拟不了 (pointer: coarse),测试页把 matchMedia 对它的查询改为命中(浮层据此用底部抽屉),
+// 并追加一份按宿主属性生效的同样尺寸规则
+const origMatchMedia = window.matchMedia.bind(window);
+let coarseCssAdded = false;
+function applyCoarseAttr() {
+  for (const el of document.querySelectorAll(".grudge-host, .grudge-pop-host")) {
+    if (state.coarse) el.setAttribute("data-test-coarse", "1");
+    else el.removeAttribute("data-test-coarse");
+  }
+}
+toggleBtn("btn-coarse", "coarse", (on) => {
+  if (!coarseCssAdded) {
+    coarseCssAdded = true;
+    addSharedCss(
+      ':host([data-test-coarse="1"]) .gp-btn, :host([data-test-coarse="1"]) .gp-tab, :host([data-test-coarse="1"]) .gp-menu-item, :host([data-test-coarse="1"]) .gp-chip { min-height: 40px; }\n' +
+        ':host([data-test-coarse="1"]) .gp-icon-btn { width: 40px; height: 40px; }\n' +
+        ':host([data-test-coarse="1"]) .gp-bar { min-height: 40px; }',
+    );
+  }
+  window.matchMedia = on
+    ? (q) => (/pointer:\s*coarse/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : origMatchMedia(q))
+    : origMatchMedia;
+  applyCoarseAttr();
+});
+new MutationObserver(() => {
+  if (state.coarse) applyCoarseAttr();
+}).observe(document.body, { childList: true, subtree: true });
+
+toggleBtn("btn-faction", "faction", () => {
+  applyFaction();
+  emit("grudge:status_settings_changed", { scope: "test", keys: ["enabled_modules"] });
+});
+toggleBtn("btn-reduce", "reduce", () => emit("grudge:panel_settings_changed", { scope: "test", keys: ["reduce_motion"] }));
+toggleBtn("btn-light", "light", (on) => document.documentElement.classList.toggle("light", on));
+
+$("btn-countdown").addEventListener("click", () => {
+  const i = env.info.latestAiIdx;
+  const m = env.ctx.chat[i];
+  startCountdown({
+    msgId: i,
+    msgRef: m,
+    chatId: env.ctx.chatId,
+    swipeId: m.swipe_id,
+    sendDate: m.send_date,
+    seconds: 30,
+    onFire: () => report("倒计时到点(测试页不抽取)"),
+  });
+});
+toggleBtn("btn-countdown-pause", "paused", (on) => {
+  if (on) pauseCountdown("panel_edit:testpage:1");
+  else resumeCountdown("panel_edit:testpage:1");
+  report(`倒计时:${JSON.stringify({ active: getCountdownState().active, paused: getCountdownState().paused })}`);
+});
+toggleBtn("btn-extracting", "extracting", (on) => {
+  env.extracting = on;
+  emit(on ? "grudge:status_sync_start" : "grudge:status_sync_end", { msgId: env.info.latestStatusIdx });
+  report(on ? "模拟抽取中:面板写入会被闸门拒绝(blocked_extracting),草稿保留" : "抽取结束");
+});
+$("btn-fail").addEventListener("click", () => {
+  env.failures.push(FX.failureRecordFor(env.ctx.chat, env.info.latestAiIdx, env.ctx.chatId));
+  emit("grudge:failure_recorded", { msgId: env.info.latestAiIdx });
+});
+toggleBtn("btn-unsaved", "unsaved", (on) => {
+  env.unsaved = on;
+  emit("grudge:save_state", { unsaved: on, code: on ? "timeout" : "saved" });
+});
+
+// 模拟软键盘:把可视视口高度缩到 55%,底部抽屉按 visualViewport 上移(D7 十五)
+let fakeVV = null;
+toggleBtn("btn-keyboard", "keyboard", (on) => {
+  if (on) {
+    const t = new EventTarget();
+    t.width = window.innerWidth;
+    t.height = Math.round(window.innerHeight * 0.55);
+    t.offsetTop = 0;
+    t.scale = 1;
+    fakeVV = t;
+    try {
+      Object.defineProperty(window, "visualViewport", { configurable: true, get: () => fakeVV });
+    } catch (e) {
+      report(`无法模拟软键盘:${e.message}`);
+    }
+    fakeVV.dispatchEvent(new Event("resize"));
+  } else if (fakeVV) {
+    fakeVV.height = window.innerHeight;
+    fakeVV.dispatchEvent(new Event("resize"));
+    try {
+      delete window.visualViewport;
+    } catch (_e) {
+      /* 留着也不影响 */
+    }
+    fakeVV = null;
+  }
+});
+
+function hosts() {
+  return [...document.querySelectorAll("#chat .grudge-host")];
+}
+$("btn-expand-all").addEventListener("click", () => {
+  for (const h of hosts()) {
+    const b = h.shadowRoot?.querySelector(".gp-expander");
+    if (b && b.getAttribute("aria-expanded") !== "true") b.click();
+  }
+});
+$("sel-page").addEventListener("change", (e) => {
+  const page = e.target.value;
+  if (!page) return;
+  for (const h of hosts()) h.shadowRoot?.querySelector(`.gp-tab[data-gp-page="${page}"]`)?.click();
+});
+
+function latestHost() {
+  return document.querySelector(`#chat > .mes[mesid="${env.info.latestStatusIdx}"] .grudge-host`);
+}
+$("btn-menu").addEventListener("click", () => {
+  const h = latestHost();
+  const btn = h?.shadowRoot?.querySelector('[data-gp-entry="row-menu"]');
+  if (btn) btn.click();
+  else report("最新状态楼还没有展开到带行菜单的页(先切到角色页或地点簿页)");
+});
+function demoDialog(kind) {
+  openPopover({
+    anchor: $("btn-" + (kind === "drawer" ? "drawer" : "confirm")),
+    kind,
+    label: kind === "drawer" ? "编辑抽屉演示" : "确认框演示",
+    build: ({ close }) => {
+      const box = document.createElement("div");
+      box.className = "gp-col";
+      const head = document.createElement("div");
+      head.className = "gp-pop-head";
+      head.textContent = kind === "drawer" ? "编辑抽屉(演示)" : "确认框(演示)";
+      const body = document.createElement("div");
+      body.className = "gp-pop-body";
+      const input = document.createElement(kind === "drawer" ? "textarea" : "div");
+      if (kind === "drawer") {
+        input.className = "gp-textarea";
+        input.value = FX.PROBE;
+      } else {
+        input.textContent = `将删除 ${FX.PROBE},可撤销`;
+      }
+      body.append(input);
+      const foot = document.createElement("div");
+      foot.className = "gp-pop-foot";
+      for (const [t, cls] of [["取消", "gp-btn"], ["确认", "gp-btn gp-btn-primary"]]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.textContent = t;
+        b.addEventListener("click", () => close(t));
+        foot.append(b);
+      }
+      box.append(head, body, foot);
+      return box;
+    },
+  });
+}
+$("btn-drawer").addEventListener("click", () => demoDialog("drawer"));
+$("btn-confirm").addEventListener("click", () => demoDialog("dialog"));
+
+$("btn-log").addEventListener("click", () => {
+  report("—— 假实例调用 ——", ...env.calls.slice(-30).map((c) => `${c.who}.${c.name} ${JSON.stringify(c.args)}`));
+  report("—— 编辑入口 ——", ...getEntryLog().slice(-30).map((e) => `${e.name}(${e.via}) #${e.msgId ?? ""} ${e.path ?? ""}`));
+});
+$("btn-clear").addEventListener("click", () => ($("report").textContent = ""));
+
+// ---------------------------------------------------------------- 静态自检(D10 三 5)
+
+const BANNED_CLASSES = ["mes", "mes_text", "mes_block", "last_mes", "interactable", "custom_interactable", "menu_button", "mes_button", "swipe_left", "swipe_right", "auto-select"];
+
+function nextFrame(ms = 120) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function isInside(node, container) {
+  let n = node;
+  while (n) {
+    if (n === container) return true;
+    n = n.parentNode || n.host || null;
+  }
+  return false;
+}
+
+// 全部影子根:宿主与浮层宿主的,连同嵌在里面的(经典页把代入后的模板放进自带影子根的容器,D7 十一 5),
+// 外层影子根的 textContent 与 querySelectorAll 都看不到嵌套的那一层
+function allShadowRoots(tops) {
+  const out = [];
+  const walk = (root) => {
+    out.push(root);
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  for (const r of tops) walk(r);
+  return out;
+}
+
+async function selfCheck() {
+  const out = [];
+  const ok = (cond, what) => out.push(`${cond ? "通过" : "失败"}  ${what}`);
+  $("btn-expand-all").click();
+  await nextFrame(400);
+  const hs = hosts();
+  ok(hs.length > 0, `宿主数 ${hs.length}`);
+  const tops = hs.map((h) => h.shadowRoot).filter(Boolean);
+  const pop0 = document.querySelector(".grudge-pop-host");
+  if (pop0?.shadowRoot) tops.push(pop0.shadowRoot);
+  const roots = allShadowRoots(tops);
+  let parsed = 0;
+  let rawInHtml = 0;
+  let asText = 0;
+  for (const r of roots) {
+    parsed += r.querySelectorAll(`${FX.PROBE_TAG}, [data-gp-probe]`).length;
+    for (const c of r.children) {
+      const html = c.innerHTML || "";
+      if (html.includes(`<${FX.PROBE_TAG}`) || html.includes("<b data-gp-probe")) rawInHtml++;
+    }
+    if ((r.textContent || "").includes(`<${FX.PROBE_TAG}>`)) asText++;
+  }
+  ok(parsed === 0, "影子根里没有被解析成元素的占位值");
+  ok(rawInHtml === 0, "innerHTML 里没有未转义的占位标签");
+  ok(asText > 0, `占位值以文字出现(${asText} 个影子根,共 ${roots.length} 个)`);
+  ok(document.querySelectorAll(`${FX.PROBE_TAG}, [data-gp-probe]`).length === 0, "页面正文里也没有被解析的占位值");
+  let attrBad = 0;
+  for (const h of hs) {
+    if (h.hasAttribute("mesid")) attrBad++;
+    if (BANNED_CLASSES.some((c) => h.classList.contains(c))) attrBad++;
+    if (h.getAttribute("data-swipe-ignore") !== "true") attrBad++;
+    if (!h.shadowRoot) attrBad++;
+  }
+  ok(attrBad === 0, "宿主没有 mesid 属性与禁用类,带 data-swipe-ignore 与影子根");
+  // 浮层挂 body 下,打开时焦点在浮层内
+  const anchor = $("btn-selfcheck");
+  let focusedInside = false;
+  let popHost = null;
+  const p = openPopover({
+    anchor,
+    kind: "dialog",
+    label: "自检浮层",
+    build: () => {
+      const box = document.createElement("div");
+      const input = document.createElement("input");
+      input.className = "gp-input";
+      box.append(input);
+      return box;
+    },
+  });
+  await nextFrame(30);
+  popHost = document.querySelector(".grudge-pop-host");
+  focusedInside = isInside(deepActiveElement(), popHost);
+  ok(popHost?.parentNode === document.body, "浮层宿主挂在 body 下");
+  ok(popHost?.getAttribute("data-swipe-ignore") === "true", "浮层宿主带 data-swipe-ignore");
+  ok(focusedInside, "浮层打开时焦点在浮层内");
+  p.close("selfcheck");
+  await nextFrame(30);
+  ok(!isInside(deepActiveElement(), popHost), "浮层关闭后焦点还给打开它的元素");
+  report("—— 静态自检 ——", ...out);
+  return out;
+}
+$("btn-selfcheck").addEventListener("click", () => selfCheck());
+window.__grudgePanelSelfCheck = selfCheck;
+
+boot();
+</script>
+</body>
+</html>

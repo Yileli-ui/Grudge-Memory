@@ -1,0 +1,44 @@
+Grudge Memory (记恶)
+https://github.com/Yileli-ui/Grudge-Memory
+
+This project is an adaptation of:
+
+  Anima Memory System
+  Author: Ellina (GitHub: Ellinav)
+  Source: https://github.com/Ellinav/Anima-Memory-System
+  License: Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+           https://creativecommons.org/licenses/by-nc/4.0/
+
+Forked from version 3.2.6; changes up to version 3.3.6 (commit d92dfc4) were merged.
+
+The original material has been modified. Main changes:
+
+- Renamed to Grudge Memory; all data keys, macros, lorebook entry names and the
+  backend plugin id were renamed from "anima" to "grudge". A migration script for
+  existing Anima data is included in tools/migrate-from-anima/.
+- New state pipeline: line-based change operations applied by a rule engine, with
+  locked fields, undo/redo and corrections carried forward; the older JSON pipeline
+  is kept for compatibility.
+- New in-message state panel under each AI message, and a redesigned main control
+  panel.
+- New state modules: faction book, location book, recent goals, round summary.
+- Retrieval fixes and additions: rank fusion and rerank fixes, error
+  classification with cooldown, embedding identity checks, a "think" step before
+  retrieval, an optional post-retrieval filter, and a retrieval test page.
+- Summary and volume changes: volume resealing on regeneration, vectorized
+  volumes, rewritten volume and portrait prompts, hardened JSON parsing of model
+  output.
+- Branch adoption, a global on/off switch, and an incident log.
+- A large unit test suite under tests/.
+
+This adaptation is also licensed under CC BY-NC 4.0 (see LICENSE.txt). It is not
+affiliated with or endorsed by the original author.
+
+Third-party components bundled in this repository:
+
+- js-yaml 4.1.0 (lib/js-yaml.min.js) - MIT License - https://github.com/nodeca/js-yaml
+- Zod (lib/zod.min.js) - MIT License - https://github.com/colinhacks/zod
+- DOMPurify 3.4.2 (tests/vendor/, test harness only) - Apache-2.0 / MPL-2.0 -
+  https://github.com/cure53/DOMPurify (license text in tests/vendor/purify.LICENSE.txt)
+- TypeScript declarations under types/ from JS-Slash-Runner -
+  https://github.com/N0VI028/JS-Slash-Runner

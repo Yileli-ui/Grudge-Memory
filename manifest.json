@@ -1,0 +1,11 @@
+{
+  "display_name": "记恶 Grudge Memory",
+  "loading_order": 100,
+  "generate_interceptor": "Grudge_RAG_Interceptor",
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Yileli-ui (based on Anima Memory System by Ellina)",
+  "version": "1.5.0",
+  "auto_update": false,
+  "minimum_client_version": "1.12.0"
+}
